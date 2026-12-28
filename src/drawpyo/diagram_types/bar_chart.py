@@ -173,9 +173,18 @@ class BarChart:
         if invalid_values:
             raise TypeError(f"Values must be numeric. Invalid: {invalid_values}")
 
-        self._data = data.copy()
-        self._bar_colors = self._normalize_colors(self._original_bar_colors, len(data))
-        self._rebuild()
+        old_data = self._data
+        old_bar_colors = self._bar_colors
+        try:
+            self._data = data.copy()
+            self._bar_colors = self._normalize_colors(
+                self._original_bar_colors, len(data)
+            )
+            self._rebuild()
+        except Exception:
+            self._data = old_data
+            self._bar_colors = old_bar_colors
+            raise
 
     def update_colors(
         self, bar_colors: list[Union[str, StandardColor, ColorScheme]]

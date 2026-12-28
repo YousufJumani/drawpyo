@@ -144,6 +144,41 @@ class TestBarChartUpdateData:
         with pytest.raises(TypeError, match="must be numeric"):
             chart.update_data({"X": "invalid"})
 
+    def test_update_data_negative_values_preserves_chart(self):
+        data = {"A": 10, "B": 20}
+        chart = BarChart(data, bar_colors=["#ff0000", "#00ff00"])
+        page = Page()
+        chart.add_to_page(page)
+        original_xml = page.xml
+        original_objects = chart.group.objects.copy()
+
+        with pytest.raises(
+            ValueError, match="Negative values are not currently supported"
+        ):
+            chart.update_data({"bad": -1})
+
+        assert chart.data == data
+        assert chart._bar_colors == ["#ff0000", "#00ff00"]
+        assert chart.group.objects == original_objects
+        assert page.xml == original_xml
+
+        chart.update_colors(["#0000ff"])
+
+        assert chart.data == data
+        assert chart._bar_colors == ["#0000ff", "#0000ff"]
+        assert "fillColor=#0000ff;" in page.xml
+        assert "fillColor=#ff0000;" not in page.xml
+        assert all(obj in page.objects for obj in chart.group.objects)
+        assert all(obj not in page.objects for obj in original_objects)
+
+        chart.update_data({"C": 30})
+        assert chart.data == {"C": 30}
+        assert chart._bar_colors == ["#0000ff"]
+        values = {cell.get("value") for cell in ET.fromstring(page.xml).iter("mxCell")}
+        assert "C" in values
+        assert "A" not in values
+        assert "B" not in values
+
     def test_update_data_adjusts_colors(self):
         """Test that colors are adjusted when data length changes."""
         chart = BarChart({"A": 10, "B": 20}, bar_colors=["#ff0000", "#00ff00"])
@@ -626,6 +661,8 @@ class TestBarChartAttachedUpdates:
             group.geometry.height,
         ) == old_geometry
         assert [page.xml for page in pages] == old_xml
+        assert component.data == {"old": 1}
+        assert component._bar_colors == ["#66ccff"]
 
         component.update_data({"new": 3})
 

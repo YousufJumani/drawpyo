@@ -54,3 +54,10 @@ There are a number of configuration parameters available to fine-tune the layout
 With a few visual adjustments, the resulting chart renders as:
 
 ![coffee\_grinders\_chart](../img/bar_chart/coffee_grinders_chart.png)
+
+## Updating chart data
+
+Use `chart.update_data(new_data)` to replace the chart's data. If a data
+update raises an exception while rebuilding the chart, its previous data and
+bar color configuration are retained so you can correct the input or make
+other updates.
